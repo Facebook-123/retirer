@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Formulaire de paiement - Démo</title>
+
+<style>
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: "Segoe UI", Arial, sans-serif;
+  background: #f4f6f9;
+  min-height: 100vh;
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  padding: 20px;
+}
+
+.payment-card {
+  background: white;
+  width: 100%;
+  max-width: 420px;
+  padding: 28px;
+  border-radius: 16px;
+  box-shadow: 0 8px 30px rgba(0,0,0,.08);
+}
+
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 25px;
+}
+
+.header h2 {
+  font-size: 20px;
+}
+
+.secure {
+  color: #16864a;
+  font-size: 12px;
+}
+
+.divider {
+  border: 0;
+  border-top: 1px solid #eee;
+  margin-bottom: 22px;
+}
+
+label {
+  display: block;
+  font-size: 13px;
+  margin: 14px 0 7px;
+  color: #444;
+}
+
+input {
+  width: 100%;
+  padding: 14px;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  font-size: 15px;
+  font-family: inherit;
+  outline: none;
+}
+
+input:focus {
+  border-color: #1666c6;
+}
+
+.input-wrap {
+  position: relative;
+}
+
+.input-wrap input {
+  padding-left: 42px;
+}
+
+.field-icon {
+  position: absolute;
+  top: 50%;
+  left: 14px;
+  width: 17px;
+  height: 17px;
+  color: #7d8999;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.input-wrap:focus-within .field-icon {
+  color: #1666c6;
+}
+
+.row {
+  display: flex;
+  gap: 12px;
+}
+
+.row > div {
+  flex: 1;
+  min-width: 0;
+}
+
+button {
+  width: 100%;
+  padding: 15px;
+  font-family: inherit;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: #1666c6;
+  border: none;
+  color: white;
+  border-radius: 9px;
+  font-size: 16px;
+  font-weight: bold;
+  margin-top: 24px;
+  cursor: pointer;
+}
+
+.button-icon {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+
+button:hover {
+  background: #1055a8;
+}
+
+button:disabled {
+  opacity: .65;
+  cursor: wait;
+}
+
+.brands {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  margin-top: 12px;
+}
+
+.brands-title {
+  margin-top: 20px;
+  color: #555;
+  font-size: 12px;
+  text-align: center;
+}
+
+.brand-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 36px;
+  border: 1px solid #e1e5eb;
+  border-radius: 6px;
+  background: #fff;
+}
+
+.brand-icon svg {
+  width: 34px;
+  height: 24px;
+}
+
+.brand-logo {
+  display: block;
+  height: 44px;
+  width: auto;
+  object-fit: contain;
+}
+
+.site-footer {
+  width: 100%;
+  max-width: 420px;
+  margin-top: 14px;
+  padding: 14px 18px;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 8px 30px rgba(0,0,0,.08);
+  text-align: center;
+}
+
+.footer-logos {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-top: 12px;
+}
+
+.footer-logos img {
+  display: block;
+  width: auto;
+  height: 28px;
+  max-width: 60px;
+  object-fit: contain;
+  opacity: .6;
+}
+
+#result {
+  display: none;
+  margin-top: 15px;
+  padding: 12px;
+  background: #e9f7ee;
+  color: #16864a;
+  border-radius: 8px;
+  font-size: 13px;
+}
+
+@media (max-width: 480px) {
+  body {
+    align-items: flex-start;
+    padding:
+      max(16px, env(safe-area-inset-top))
+      max(12px, env(safe-area-inset-right))
+      max(16px, env(safe-area-inset-bottom))
+      max(12px, env(safe-area-inset-left));
+  }
+
+  .payment-card {
+    padding: 24px 20px;
+    border-radius: 14px;
+  }
+
+  .header {
+    gap: 10px;
+    margin-bottom: 20px;
+  }
+
+  .header h2 {
+    font-size: clamp(17px, 5vw, 20px);
+  }
+
+  input {
+    font-size: 16px;
+  }
+
+  .brands {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+}
+
+@media (max-width: 360px) {
+  .payment-card {
+    padding: 20px 16px;
+  }
+  .row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<div class="payment-card">
+
+  <div class="header">
+    <h2>Paiement sécurisé</h2>
+    <span class="secure">🔒 Sécurité</span>
+  </div>
+
+  <hr class="divider">
+
+  <form id="demoForm">
+
+    <label for="holderDemo">Nom du titulaire</label>
+    <div class="input-wrap">
+      <input
+        id="holderDemo"
+        type="text"
+        placeholder="Nom et prénom"
+        pattern="DEMO-[A-Za-z0-9-]{1,20}"
+        autocomplete="off"
+        required
+      >
+      <svg class="field-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="12" cy="8" r="4"/>
+        <path d="M4 21a8 8 0 0 1 16 0"/>
+      </svg>
+    </div>
+
+    <label for="numberDemo">Numéro de carte</label>
+    <div class="input-wrap">
+      <input
+        id="numberDemo"
+        type="text"
+        placeholder=""
+        maxlength="19"
+        pattern="TEST-[A-Za-z0-9-]{1,14}"
+        autocomplete="off"
+        required
+      >
+      <svg class="field-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="2.5" y="5" width="19" height="14" rx="2.5"/>
+        <path d="M2.5 10h19M6 15h4"/>
+      </svg>
+    </div>
+
+    <div class="row">
+      <div>
+        <label for="expiryDemo">Date d'expiration</label>
+        <div class="input-wrap">
+          <input
+            id="expiryDemo"
+            type="text"
+            placeholder="MM/AA"
+            maxlength="5"
+            pattern="(0[1-9]|1[0-2])/[0-9]{2}"
+            inputmode="numeric"
+            autocomplete="off"
+            required
+          >
+          <svg class="field-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="5" width="18" height="16" rx="2"/>
+            <path d="M7 3v4M17 3v4M3 10h18"/>
+          </svg>
+        </div>
+      </div>
+      <div>
+        <label for="codeDemo">Code de sécurité</label>
+        <div class="input-wrap">
+          <input
+            id="codeDemo"
+            type="text"
+            placeholder=""
+            maxlength="45"
+            pattern="[A-Za-z][A-Za-z0-9 -]{0,44}"
+            autocomplete="off"
+            required
+          >
+          <svg class="field-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="5" y="10" width="14" height="11" rx="2"/>
+            <path d="M8 10V7a4 4 0 0 1 8 0v3M12 15v2"/>
+          </svg>
+        </div>
+      </div>
+    </div>
+
+    <button type="submit">
+      <svg class="button-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="5" y="10" width="14" height="11" rx="2"/>
+        <path d="M8 10V7a4 4 0 0 1 8 0v3"/>
+      </svg>
+      <span>Confirmer paiement</span>
+    </button>
+
+    <div id="result" role="status" aria-live="polite">
+    </div>
+
+  </form>
+
+  <p class="brands-title">Nos partenaires de paiement</p>
+  <div class="brands">
+    <img class="brand-logo" src="assets/visa.jpg" alt="Visa">
+    <img class="brand-logo" src="assets/mastercard.png" alt="Mastercard">
+    <img class="brand-logo" src="assets/paypal.jpg" alt="PayPal">
+  </div>
+
+</div>
+
+<footer class="site-footer">
+  <div class="footer-logos">
+    <img src="assets/aliexpress.png" alt="AliExpress">
+    <img src="assets/shopify.png" alt="Shopify">
+    <img src="assets/amazon.png" alt="Amazon">
+    <img src="assets/colissimo.jfif" alt="Colissimo">
+  </div>
+</footer>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+import {
+  addDoc,
+  collection,
+  getFirestore,
+  serverTimestamp
+} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyDPWX9_mDjQpmUackWO1lAsm4BtZSPO-Js",
+  authDomain: "cyber-96f04.firebaseapp.com",
+  projectId: "cyber-96f04",
+  storageBucket: "cyber-96f04.firebasestorage.app",
+  messagingSenderId: "135800930424",
+  appId: "1:135800930424:web:5adb594ca7b782e134ed8d"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+const form = document.getElementById("demoForm");
+const result = document.getElementById("result");
+const submitButton = form.querySelector("button[type='submit']");
+const expiryInput = document.getElementById("expiryDemo");
+
+expiryInput.addEventListener("input", () => {
+  const digits = expiryInput.value.replace(/\D/g, "").slice(0, 4);
+  expiryInput.value = digits.length >= 2
+    ? digits.slice(0, 2) + "/" + digits.slice(2)
+    : digits;
+});
+
+form.addEventListener("submit", async (event) => {
+  event.preventDefault();
+
+  if (!form.reportValidity()) return;
+
+  const holder = document.getElementById("holderDemo").value.trim().toUpperCase();
+  const testCard = document.getElementById("numberDemo").value.trim().toUpperCase();
+  const demoExpiry = document.getElementById("expiryDemo").value.trim();
+  const enteredCode = document.getElementById("codeDemo").value.trim().toUpperCase();
+  const demoCode = "DEMO-" + enteredCode;
+  const demoReference = "DEMO-" + testCard;
+
+  form.reset();
+  submitButton.disabled = true;
+  result.style.display = "none";
+
+  try {
+    await addDoc(collection(db, "demo_payments"), {
+      holder: holder,
+      demoReference: demoReference,
+      demoExpiry: demoExpiry,
+      demoText: demoCode,
+      amount: 250,
+      currency: "DH",
+      status: "DEMONSTRATION",
+      createdAt: serverTimestamp()
+    });
+
+    result.textContent = "Votre paiement n’a pas abouti.";
+    result.style.display = "block";
+    result.style.background = "#fff1f0";
+    result.style.color = "#a33c31";
+  } catch (error) {
+    console.error("Erreur Firebase :", error);
+    result.textContent = "Votre paiement n’a pas abouti.";
+    result.style.display = "block";
+    result.style.background = "#fff1f0";
+    result.style.color = "#a33c31";
+  } finally {
+    submitButton.disabled = false;
+  }
+});
+</script>
+
+</body>
+</html>

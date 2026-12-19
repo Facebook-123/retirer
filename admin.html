@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Administration des démonstrations</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 24px;
+      min-height: 100vh;
+      font-family: Arial, sans-serif;
+      background: #f1f4f9;
+      color: #172554;
+    }
+
+    main {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 24px;
+      background: white;
+      border-radius: 14px;
+      box-shadow: 0 8px 30px rgba(0, 0, 0, .08);
+    }
+
+    h1 {
+      margin-top: 0;
+      font-size: 24px;
+    }
+
+    .notice {
+      padding: 12px;
+      border-radius: 8px;
+      background: #eff6ff;
+      color: #1e40af;
+      line-height: 1.5;
+      font-size: 14px;
+    }
+
+    form {
+      display: grid;
+      gap: 12px;
+      max-width: 420px;
+      margin-top: 20px;
+    }
+
+    label {
+      font-weight: bold;
+    }
+
+    input, button {
+      width: 100%;
+      padding: 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 16px;
+    }
+
+    button {
+      border: 0;
+      background: #2563eb;
+      color: white;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    button:disabled {
+      opacity: .6;
+      cursor: wait;
+    }
+
+    .actions {
+      display: flex;
+      gap: 10px;
+      margin: 20px 0;
+    }
+
+    .actions button {
+      width: auto;
+    }
+
+    #signOutBtn {
+      background: #475569;
+    }
+
+    #message {
+      min-height: 1.4em;
+      margin-top: 14px;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+
+    th, td {
+      padding: 10px;
+      border-bottom: 1px solid #e2e8f0;
+      text-align: left;
+      vertical-align: top;
+      white-space: nowrap;
+    }
+
+    th {
+      background: #f8fafc;
+    }
+
+    td:nth-child(4), td:nth-child(5) {
+      white-space: normal;
+      min-width: 150px;
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Soumissions de démonstration</h1>
+    <p class="notice">
+      Accès réservé à l’administrateur autorisé. Les valeurs affichées sont
+      celles envoyées dans la démonstration.
+    </p>
+
+    <form id="loginForm">
+      <label for="email">E-mail administrateur</label>
+      <input id="email" type="email" autocomplete="username" required>
+
+      <label for="password">Mot de passe</label>
+      <input id="password" type="password" autocomplete="current-password" required>
+
+      <button id="loginBtn" type="submit">Se connecter</button>
+    </form>
+
+    <div id="adminPanel" hidden>
+      <div class="actions">
+        <button id="refreshBtn" type="button">Actualiser les données</button>
+        <button id="exportBtn" type="button" disabled>Exporter en CSV</button>
+        <button id="signOutBtn" type="button">Se déconnecter</button>
+      </div>
+      <p id="count"></p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Date d’envoi</th>
+              <th>Nom</th>
+              <th>Référence</th>
+              <th>Expiration fictive</th>
+              <th>Code fictif / texte</th>
+              <th>Montant</th>
+              <th>Statut</th>
+            </tr>
+          </thead>
+          <tbody id="records"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <p id="message" role="status" aria-live="polite"></p>
+  </main>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+    import {
+      getAuth,
+      onAuthStateChanged,
+      sendEmailVerification,
+      signInWithEmailAndPassword,
+      signOut
+    } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+    import {
+      collection,
+      getDocs,
+      getFirestore,
+      orderBy,
+      query
+    } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
+
+    const ADMIN_EMAIL = "digitalmenuscan@gmail.com";
+    const firebaseConfig = {
+      apiKey: "AIzaSyDPWX9_mDjQpmUackWO1lAsm4BtZSPO-Js",
+      authDomain: "cyber-96f04.firebaseapp.com",
+      projectId: "cyber-96f04",
+      storageBucket: "cyber-96f04.firebasestorage.app",
+      messagingSenderId: "135800930424",
+      appId: "1:135800930424:web:5adb594ca7b782e134ed8d"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+    const loginForm = document.getElementById("loginForm");
+    const loginButton = document.getElementById("loginBtn");
+    const adminPanel = document.getElementById("adminPanel");
+    const message = document.getElementById("message");
+    const recordsBody = document.getElementById("records");
+    const count = document.getElementById("count");
+    const exportButton = document.getElementById("exportBtn");
+    let records = [];
+
+    function showError(error) {
+      console.error("Erreur d’administration Firebase :", error);
+      message.textContent = "Erreur : " + (error.code || error.message);
+      message.style.color = "#b91c1c";
+    }
+
+    function formatDate(timestamp) {
+      if (!timestamp || typeof timestamp.toDate !== "function") return "";
+      return timestamp.toDate().toLocaleString("fr-FR");
+    }
+
+    function renderRecords(items) {
+      records = items;
+      recordsBody.replaceChildren();
+
+      for (const item of items) {
+        const row = document.createElement("tr");
+        const values = [
+          formatDate(item.createdAt),
+          item.holder,
+          item.demoReference,
+          item.demoExpiry,
+          item.demoText,
+          [item.amount, item.currency].filter(Boolean).join(" "),
+          item.status
+        ];
+
+        for (const value of values) {
+          const cell = document.createElement("td");
+          cell.textContent = value == null ? "" : String(value);
+          row.appendChild(cell);
+        }
+        recordsBody.appendChild(row);
+      }
+
+      count.textContent = items.length + " soumission(s)";
+      exportButton.disabled = items.length === 0;
+    }
+
+    async function loadRecords() {
+      message.textContent = "Chargement des soumissions...";
+      message.style.color = "#334155";
+
+      try {
+        const result = await getDocs(query(
+          collection(db, "demo_payments"),
+          orderBy("createdAt", "desc")
+        ));
+        renderRecords(result.docs.map((document) => document.data()));
+        message.textContent = "Données actualisées.";
+      } catch (error) {
+        showError(error);
+      }
+    }
+
+    loginForm.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      loginButton.disabled = true;
+      message.textContent = "Connexion en cours...";
+      message.style.color = "#334155";
+
+      try {
+        const email = document.getElementById("email").value.trim().toLowerCase();
+        const password = document.getElementById("password").value;
+        const credential = await signInWithEmailAndPassword(auth, email, password);
+
+        if (credential.user.email !== ADMIN_EMAIL) {
+          await signOut(auth);
+          message.textContent =
+            "Compte non autorisé. Utilise l’adresse administrateur.";
+          message.style.color = "#b91c1c";
+          return;
+        }
+
+        if (!credential.user.emailVerified) {
+          await sendEmailVerification(credential.user);
+          await signOut(auth);
+          message.textContent =
+            "Un lien de vérification vient d’être envoyé à l’adresse administrateur.";
+          message.style.color = "#1e40af";
+        }
+      } catch (error) {
+        showError(error);
+      } finally {
+        loginButton.disabled = false;
+      }
+    });
+
+    document.getElementById("refreshBtn").addEventListener("click", loadRecords);
+    document.getElementById("signOutBtn").addEventListener("click", async () => {
+      try {
+        await signOut(auth);
+      } catch (error) {
+        showError(error);
+      }
+    });
+
+    exportButton.addEventListener("click", () => {
+      const columns = [
+        ["Date d’envoi", (record) => formatDate(record.createdAt)],
+        ["Nom", (record) => record.holder],
+        ["Référence", (record) => record.demoReference],
+        ["Expiration fictive", (record) => record.demoExpiry],
+        ["Code fictif / texte", (record) => record.demoText],
+        ["Montant", (record) => [record.amount, record.currency].filter(Boolean).join(" ")],
+        ["Statut", (record) => record.status]
+      ];
+      const escapeCsv = (value) => '"' + String(value == null ? "" : value).replace(/"/g, '""') + '"';
+      const csv = [
+        columns.map(([label]) => escapeCsv(label)).join(";"),
+        ...records.map((record) =>
+          columns.map(([, getValue]) => escapeCsv(getValue(record))).join(";")
+        )
+      ].join("\r\n");
+      const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "soumissions-demo.csv";
+      link.click();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    });
+
+    onAuthStateChanged(auth, async (user) => {
+      if (!user) {
+        loginForm.hidden = false;
+        adminPanel.hidden = true;
+        records = [];
+        renderRecords([]);
+        return;
+      }
+
+      if (user.email !== ADMIN_EMAIL || !user.emailVerified) {
+        try {
+          await signOut(auth);
+        } catch (error) {
+          showError(error);
+        }
+        return;
+      }
+
+      loginForm.hidden = true;
+      adminPanel.hidden = false;
+      await loadRecords();
+    });
+  </script>
+</body>
+</html>
